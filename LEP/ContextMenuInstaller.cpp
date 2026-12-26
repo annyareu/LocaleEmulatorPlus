@@ -129,7 +129,7 @@ namespace
     bool isCertificatePresentInStore(const std::vector<BYTE>& certBytes, const PCWSTR storeName)
     {
         PCCERT_CONTEXT pCert = CertCreateCertificateContext(
-            X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, certBytes.data(), (DWORD)certBytes->size());
+            X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, certBytes.data(), (DWORD)certBytes.size());
         if (!pCert) {
             return false;
         }
