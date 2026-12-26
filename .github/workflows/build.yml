@@ -1,0 +1,63 @@
+name: Build LocaleEmulatorPlus
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install mcpp
+        shell: pwsh
+        run: |
+          pip install --upgrade mcpp-bin
+          mcpp --version
+
+      - name: Prepare Core DLLs from v3.0.3 release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest -Uri "https://github.com/julixian/LocaleEmulatorPlus/releases/download/v3.0.3/LocaleEmulatorPlus-3.0.3-x64.zip" -OutFile "release_base.zip"
+          Expand-Archive -Path "release_base.zip" -DestinationPath "release_base" -Force
+          New-Item -ItemType Directory -Force -Path "core-dlls/out/x64", "core-dlls/out/x86" | Out-Null
+          $src = Join-Path "release_base" "LocaleEmulatorPlus"
+          Copy-Item (Join-Path $src "LoaderDll_x64.dll") "core-dlls/out/x64/"
+          Copy-Item (Join-Path $src "LocaleEmulatorPlus_x64.dll") "core-dlls/out/x64/"
+          Copy-Item (Join-Path $src "LoaderDll_x86.dll") "core-dlls/out/x86/"
+          Copy-Item (Join-Path $src "LocaleEmulatorPlus_x86.dll") "core-dlls/out/x86/"
+
+      - name: Build release zips
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdkBin = "C:\Program Files (x86)\Windows Kits\10\bin"
+          $sdkVer = Get-ChildItem -Path $sdkBin -Directory |
+            Where-Object { $_.Name -match '^10\.' -and (Test-Path (Join-Path $_.FullName 'x64\makeappx.exe')) } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1 -ExpandProperty Name
+          if (-not $sdkVer) { throw "Windows SDK tools (makeappx.exe) not found." }
+          Write-Host "Using Windows SDK: $sdkVer"
+          python build.py --profile release --core-dir core-dlls --sdk-version $sdkVer --zip --fluent-zip
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocaleEmulatorPlus-builds
+          path: |
+            out/LocaleEmulatorPlus-*-x64.zip
+            out/LocaleEmulatorPlus-*-Fluent-x64.zip
+          if-no-files-found: error
