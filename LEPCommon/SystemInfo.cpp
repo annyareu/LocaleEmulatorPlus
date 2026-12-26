@@ -614,6 +614,7 @@ std::vector<TimezoneEntry> enumerateTimezones()
             if (equalsIgnoreCaseW(id, L"China Standard Time")) return 2;
             if (equalsIgnoreCaseW(id, L"Korea Standard Time")) return 3;
             if (equalsIgnoreCaseW(id, L"UTC")) return 4;
+            if (equalsIgnoreCaseW(id, L"Russian Standard Time")) return 5;
             return 100;
         };
 

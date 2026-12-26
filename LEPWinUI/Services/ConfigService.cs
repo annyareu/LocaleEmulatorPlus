@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -31,6 +32,18 @@ public static class ConfigService
             Version = SystemService.AppVersion,
             Language = "auto",
         };
+        bool isRussianHost = CultureInfo.CurrentUICulture.Name.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
+
+        var ruRu = CreateDefaultProfile("Русский (CP1251)");
+        ruRu.Locale = "ru-RU";
+        ruRu.Timezone = "Russian Standard Time";
+        ruRu.ShowInMainMenu = isRussianHost;
+
+        if (isRussianHost)
+        {
+            cfg.Profiles.Add(ruRu);
+        }
+
         cfg.Profiles.Add(CreateDefaultProfile("日本语"));
 
         var zhCn = CreateDefaultProfile("简体中文");
@@ -50,6 +63,11 @@ public static class ConfigService
         koKr.Timezone = "Korea Standard Time";
         koKr.ShowInMainMenu = false;
         cfg.Profiles.Add(koKr);
+
+        if (!isRussianHost)
+        {
+            cfg.Profiles.Add(ruRu);
+        }
 
         return cfg;
     }

@@ -12,26 +12,16 @@ namespace LEPWinUI.Services;
 public sealed class I18nService
 {
     private readonly Dictionary<string, Dictionary<string, string>> _sections = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<string, string>> _fallbackSections = new(StringComparer.OrdinalIgnoreCase);
 
-    public string ActiveCode { get; private set; } = "zh-CN";
+    public string ActiveCode { get; private set; } = "en-US";
 
-    public void Load(string appDir, string languageCode)
+    private static void ParseTomlInto(string filePath, Dictionary<string, Dictionary<string, string>> target)
     {
-        _sections.Clear();
-        string resolved = ResolveCode(languageCode);
-        ActiveCode = resolved;
-
-        string localesDir = Path.Combine(appDir, "locales");
-        string filePath = Path.Combine(localesDir, $"{resolved}.toml");
-        if (!File.Exists(filePath))
-        {
-            filePath = Path.Combine(localesDir, "zh-CN.toml");
-        }
         if (!File.Exists(filePath))
         {
             return;
         }
-
         try
         {
             TomlTable doc = Toml.ToModel(File.ReadAllText(filePath, Encoding.UTF8));
@@ -47,7 +37,7 @@ public sealed class I18nService
                             map[entry.Key] = s;
                         }
                     }
-                    _sections[kv.Key] = map;
+                    target[kv.Key] = map;
                 }
             }
         }
@@ -56,11 +46,27 @@ public sealed class I18nService
         }
     }
 
+    public void Load(string appDir, string languageCode)
+    {
+        _sections.Clear();
+        _fallbackSections.Clear();
+        string resolved = ResolveCode(languageCode);
+        ActiveCode = resolved;
+
+        string localesDir = Path.Combine(appDir, "locales");
+        ParseTomlInto(Path.Combine(localesDir, $"{resolved}.toml"), _sections);
+        ParseTomlInto(Path.Combine(localesDir, "en-US.toml"), _fallbackSections);
+    }
+
     public string Tr(string section, string key, string? fallback = null)
     {
         if (_sections.TryGetValue(section, out var map) && map.TryGetValue(key, out string? val))
         {
             return val;
+        }
+        if (_fallbackSections.TryGetValue(section, out var fbMap) && fbMap.TryGetValue(key, out string? fbVal))
+        {
+            return fbVal;
         }
         return fallback ?? key;
     }
@@ -79,6 +85,7 @@ public sealed class I18nService
             new() { Code = "zh-CN", DisplayName = "简体中文" },
             new() { Code = "en-US", DisplayName = "English" },
             new() { Code = "ja-JP", DisplayName = "日本語" },
+            new() { Code = "ru-RU", DisplayName = "Русский" },
         };
 
         string localesDir = Path.Combine(appDir, "locales");
@@ -105,6 +112,7 @@ public sealed class I18nService
         string ui = CultureInfo.CurrentUICulture.Name;
         if (ui.StartsWith("zh", StringComparison.OrdinalIgnoreCase)) return "zh-CN";
         if (ui.StartsWith("ja", StringComparison.OrdinalIgnoreCase)) return "ja-JP";
+        if (ui.StartsWith("ru", StringComparison.OrdinalIgnoreCase)) return "ru-RU";
         return "en-US";
     }
 }

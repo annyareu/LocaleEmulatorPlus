@@ -19,6 +19,9 @@ std::wstring I18n::detectSystemLanguage()
     if (primary == LANG_JAPANESE) {
         return L"ja-JP";
     }
+    if (primary == LANG_RUSSIAN) {
+        return L"ru-RU";
+    }
     return L"en-US";
 }
 
@@ -79,6 +82,7 @@ std::vector<LanguageOption> I18n::availableLanguages(const fs::path& appDir)
         { L"zh-CN", L"简体中文 (zh-CN)" },
         { L"en-US", L"English (en-US)" },
         { L"ja-JP", L"日本語 (ja-JP)" },
+        { L"ru-RU", L"Русский (ru-RU)" },
     };
 
     const fs::path localesDir = appDir / L"locales";

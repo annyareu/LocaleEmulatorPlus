@@ -180,6 +180,17 @@ GlobalConfig createDefaultGlobalConfig()
     cfg.version = LEP_APP_VERSION_WSTR;
     cfg.language = L"auto";
 
+    const bool isRussianHost = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_RUSSIAN;
+
+    Profile ruRu = createDefaultProfile(L"Русский (CP1251)");
+    ruRu.locale = L"ru-RU";
+    ruRu.timezone = L"Russian Standard Time";
+    ruRu.showInMainMenu = isRussianHost;
+
+    if (isRussianHost) {
+        cfg.profiles.push_back(ruRu);
+    }
+
     cfg.profiles.push_back(createDefaultProfile(L"日本语"));
 
     Profile zhCn = createDefaultProfile(L"简体中文");
@@ -199,6 +210,10 @@ GlobalConfig createDefaultGlobalConfig()
     koKr.timezone = L"Korea Standard Time";
     koKr.showInMainMenu = false;
     cfg.profiles.push_back(std::move(koKr));
+
+    if (!isRussianHost) {
+        cfg.profiles.push_back(std::move(ruRu));
+    }
 
     return cfg;
 }
