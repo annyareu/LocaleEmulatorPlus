@@ -49,12 +49,21 @@ namespace
             (attrs & SFGAO_FILESYSTEM) != 0 &&
             ((attrs & SFGAO_FOLDER) == 0 || (attrs & SFGAO_STREAM) != 0);
 
+        auto isSupportedExt = [](const fs::path& filePath) -> bool {
+            const std::wstring ext = toLowerW(filePath.extension().wstring());
+            return ext == L".exe" || ext == L".lnk" || ext == L".msi" ||
+                   ext == L".bat" || ext == L".cmd" || ext == L".com" || ext == L".scr";
+        };
+
         std::optional<fs::path> result;
         if (isRegularFile) {
             PWSTR pPath = nullptr;
             if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pPath)) && pPath) {
-                result = fs::path(pPath);
+                fs::path candidate(pPath);
                 CoTaskMemFree(pPath);
+                if (isSupportedExt(candidate)) {
+                    result = std::move(candidate);
+                }
             }
         }
         pItem->Release();

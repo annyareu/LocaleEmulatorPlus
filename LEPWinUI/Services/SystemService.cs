@@ -473,6 +473,7 @@ public static class SystemService
         if (timezoneId.Equals("China Standard Time", StringComparison.OrdinalIgnoreCase)) return 2;
         if (timezoneId.Equals("Korea Standard Time", StringComparison.OrdinalIgnoreCase)) return 3;
         if (timezoneId.Equals("UTC", StringComparison.OrdinalIgnoreCase)) return 4;
+        if (timezoneId.Equals("Russian Standard Time", StringComparison.OrdinalIgnoreCase)) return 5;
         return 100;
     }
 
@@ -590,7 +591,7 @@ public static class SystemService
     public static bool IsClassicContextMenuInstalled(bool allUsers)
     {
         using RegistryKey root = allUsers ? Registry.LocalMachine : Registry.CurrentUser;
-        using RegistryKey? key = root.OpenSubKey(@"Software\Classes\*\shell\LocaleEmulatorPlus");
+        using RegistryKey? key = root.OpenSubKey(@"Software\Classes\exefile\shell\LocaleEmulatorPlus");
         return key is not null;
     }
 

@@ -218,9 +218,9 @@ namespace
         }
         args += quoteCommandLineArg(req.targetPath.wstring());
 
-        const std::wstring combinedExtra = !req.profile.arguments.empty()
-            ? req.profile.arguments
-            : req.extraArguments;
+        const std::wstring combinedExtra = !req.extraArguments.empty()
+            ? req.extraArguments
+            : req.profile.arguments;
         if (!trimW(combinedExtra).empty()) {
             args += L" -- " + trimW(combinedExtra);
         }

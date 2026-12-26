@@ -16,8 +16,11 @@ NAMESPACE_BEGIN(lep)
 namespace
 {
     constexpr std::wstring_view kOldDotNetClsid = L"{517F67EF-8967-4E4F-9713-B60ED2E9288A}";
+    constexpr std::wstring_view kOrigLeDotNetClsid = L"{C52B9871-E5E9-41FD-B84D-C5ACADBEC7AE}";
     constexpr std::wstring_view kClsidRegPath = L"Software\\Classes\\CLSID\\" LEP_SHELL_EXT_CLSID_WSTR;
-    constexpr std::wstring_view kShellVerbRegPath = L"Software\\Classes\\*\\shell\\LocaleEmulatorPlus";
+    constexpr std::wstring_view kLegacyAllFilesVerbRegPath = L"Software\\Classes\\*\\shell\\LocaleEmulatorPlus";
+    constexpr std::wstring_view kExeVerbRegPath = L"Software\\Classes\\exefile\\shell\\LocaleEmulatorPlus";
+    constexpr std::wstring_view kLnkVerbRegPath = L"Software\\Classes\\lnkfile\\shell\\LocaleEmulatorPlus";
     constexpr std::wstring_view kApprovedRegPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Approved";
 
     bool regKeyExists(const HKEY root, const std::wstring_view subKey)
@@ -64,11 +67,15 @@ namespace
 
     void removeLegacyDotNetRegistration(const HKEY root)
     {
-        const std::wstring oldHandlerPath = std::format(L"Software\\Classes\\*\\shellex\\ContextMenuHandlers\\{}", kOldDotNetClsid);
-        RegDeleteTreeW(root, oldHandlerPath.c_str());
+        for (const auto clsid : { kOldDotNetClsid, kOrigLeDotNetClsid }) {
+            const std::wstring oldHandlerPath = std::format(L"Software\\Classes\\*\\shellex\\ContextMenuHandlers\\{}", clsid);
+            RegDeleteTreeW(root, oldHandlerPath.c_str());
+        }
         HKEY hApproved = nullptr;
         if (RegOpenKeyExW(root, std::wstring(kApprovedRegPath).c_str(), 0, KEY_SET_VALUE, &hApproved) == ERROR_SUCCESS) {
-            RegDeleteValueW(hApproved, std::wstring(kOldDotNetClsid).c_str());
+            for (const auto clsid : { kOldDotNetClsid, kOrigLeDotNetClsid }) {
+                RegDeleteValueW(hApproved, std::wstring(clsid).c_str());
+            }
             RegCloseKey(hApproved);
         }
     }
@@ -122,7 +129,7 @@ namespace
     bool isCertificatePresentInStore(const std::vector<BYTE>& certBytes, const PCWSTR storeName)
     {
         PCCERT_CONTEXT pCert = CertCreateCertificateContext(
-            X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, certBytes.data(), (DWORD)certBytes.size());
+            X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, certBytes.data(), (DWORD)certBytes->size());
         if (!pCert) {
             return false;
         }
@@ -274,8 +281,8 @@ ContextMenuStatus queryContextMenuStatus(const fs::path& appDir)
     ContextMenuStatus status{};
     status.packagedStoreMode = isPackagedApp();
     status.isWin11 = isWindows11OrGreater();
-    status.classicCurrentUser = regKeyExists(HKEY_CURRENT_USER, kShellVerbRegPath);
-    status.classicAllUsers = regKeyExists(HKEY_LOCAL_MACHINE, kShellVerbRegPath);
+    status.classicCurrentUser = regKeyExists(HKEY_CURRENT_USER, kExeVerbRegPath);
+    status.classicAllUsers = regKeyExists(HKEY_LOCAL_MACHINE, kExeVerbRegPath);
     status.win11SparseInstalled = status.packagedStoreMode || (status.isWin11 && checkSparsePackageRegistry());
     status.sparseFilesPresent =
         fs::is_regular_file(appDir / L"LEPShellExt.msix", ec) &&
@@ -315,18 +322,23 @@ std::expected<void, std::wstring> installClassicContextMenu(const fs::path& appD
         return res;
     }
 
+    // Remove previous wildcard (*) registration so the menu only attaches to .exe and .lnk
+    deleteRegTreeIfExists(root, kLegacyAllFilesVerbRegPath);
+
     // SubCommands 为空字符串是 Win7/Win10 经典菜单渲染 ExplorerCommandHandler 级联子菜单的必要键
-    if (auto res = setRegStringValue(root, kShellVerbRegPath, L"MUIVerb", L"Locale Emulator Plus"); !res) {
-        return res;
-    }
-    if (auto res = setRegStringValue(root, kShellVerbRegPath, L"Icon", exePath.wstring() + L",0"); !res) {
-        return res;
-    }
-    if (auto res = setRegStringValue(root, kShellVerbRegPath, L"SubCommands", L""); !res) {
-        return res;
-    }
-    if (auto res = setRegStringValue(root, kShellVerbRegPath, L"ExplorerCommandHandler", LEP_SHELL_EXT_CLSID_WSTR); !res) {
-        return res;
+    for (const auto verbPath : { kExeVerbRegPath, kLnkVerbRegPath }) {
+        if (auto res = setRegStringValue(root, verbPath, L"MUIVerb", L"Locale Emulator Plus"); !res) {
+            return res;
+        }
+        if (auto res = setRegStringValue(root, verbPath, L"Icon", exePath.wstring() + L",0"); !res) {
+            return res;
+        }
+        if (auto res = setRegStringValue(root, verbPath, L"SubCommands", L""); !res) {
+            return res;
+        }
+        if (auto res = setRegStringValue(root, verbPath, L"ExplorerCommandHandler", LEP_SHELL_EXT_CLSID_WSTR); !res) {
+            return res;
+        }
     }
 
     notifyShellChanged();
@@ -340,7 +352,9 @@ std::expected<void, std::wstring> uninstallClassicContextMenu(const bool allUser
     }
 
     const HKEY root = allUsers ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
-    deleteRegTreeIfExists(root, kShellVerbRegPath);
+    deleteRegTreeIfExists(root, kLegacyAllFilesVerbRegPath);
+    deleteRegTreeIfExists(root, kExeVerbRegPath);
+    deleteRegTreeIfExists(root, kLnkVerbRegPath);
     deleteRegTreeIfExists(root, kClsidRegPath);
     removeLegacyDotNetRegistration(root);
 

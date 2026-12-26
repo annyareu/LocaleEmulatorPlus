@@ -34,6 +34,7 @@
     <Resource Language="en-US" />
     <Resource Language="zh-CN" />
     <Resource Language="ja-JP" />
+    <Resource Language="ru-RU" />
   </Resources>
 
   <Applications>
@@ -49,8 +50,11 @@
       <Extensions>
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
-            <desktop5:ItemType Type="*">
-              <desktop5:Verb Id="LocaleEmulatorPlusMenu" Clsid="A84F3C21-6E9D-4B2A-9F1E-3D7C5B8A2030" />
+            <desktop5:ItemType Type=".exe">
+              <desktop5:Verb Id="LocaleEmulatorPlusMenuExe" Clsid="A84F3C21-6E9D-4B2A-9F1E-3D7C5B8A2030" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".lnk">
+              <desktop5:Verb Id="LocaleEmulatorPlusMenuLnk" Clsid="A84F3C21-6E9D-4B2A-9F1E-3D7C5B8A2030" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
